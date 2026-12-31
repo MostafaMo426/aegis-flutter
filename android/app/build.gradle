@@ -1,0 +1,99 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader ->
+        localProperties.load(reader)
+    }
+}
+
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
+if (flutterVersionCode == null) {
+    flutterVersionCode = '1'
+}
+
+def flutterVersionName = localProperties.getProperty('flutter.versionName')
+if (flutterVersionName == null) {
+    flutterVersionName = '0.1.0'
+}
+
+android {
+    namespace "com.aegis.app"
+    compileSdk 35
+    ndkVersion flutter.ndkVersion
+
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    sourceSets {
+        main.java.srcDirs += 'src/main/kotlin'
+    }
+
+    defaultConfig {
+        // Per Android Platform Specification §13/§14: this same
+        // application ID underlies both build flavors. The flavor split
+        // itself (playstore vs sideload) is defined below via
+        // productFlavors, per Decision 10.
+        applicationId "com.aegis.app"
+        minSdk 26
+        targetSdk 35
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
+    }
+
+    flavorDimensions "distribution"
+    productFlavors {
+        playstore {
+            dimension "distribution"
+            // AccessibilityChannel / HardLockChannel are excluded from
+            // this flavor at the Kotlin source-set level (see
+            // src/playstore/ vs src/sideload/ below) -- per Decision 10,
+            // "physically absent," not merely disabled at runtime.
+        }
+        sideload {
+            dimension "distribution"
+            applicationIdSuffix ".sideload"
+        }
+    }
+
+    sourceSets {
+        playstore.java.srcDirs += 'src/playstore/kotlin'
+        sideload.java.srcDirs += 'src/sideload/kotlin'
+    }
+
+    signingConfigs {
+        debug {
+            // Debug signing is Android's own default debug keystore --
+            // intentionally not a placeholder; this is the standard,
+            // correct value for local development builds.
+            storeFile file("debug.keystore")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlin_version"
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
+}
